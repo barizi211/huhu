@@ -1,0 +1,114 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Buku Tamu Online</title>
+<style>
+body {
+  font-family: sans-serif;
+  max-width: 500px;
+  margin: 20px auto;
+  padding: 15px;
+}
+input, textarea, button {
+  width: 100%;
+  padding: 12px;
+  margin: 6px 0;
+  box-sizing: border-box;
+}
+button {
+  background: #0070f3;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  font-weight: bold;
+}
+.item {
+  border-bottom: 1px solid #ddd;
+  padding: 12px 0;
+}
+</style>
+</head>
+<body>
+
+<h2>Buku Tamu Online</h2>
+
+<input type="text" id="nama" placeholder="Nama kamu">
+<textarea id="pesan" placeholder="Tulis pesan..."></textarea>
+<button onclick="kirimData()" id="btn">Kirim ke Sheet</button>
+
+<h3>Daftar Pesan:</h3>
+<div id="list">Memuat data...</div>
+
+<script>
+const URL_SCRIPT = "https://script.google.com/macros/s/AKfycbwxr-a3MDAFX54dsWZ9Fd_INPwdFaw9tOuez9EvB3rD9eB6hxHrBXrrWMKd0TfO5BY3/exec";
+
+function aman(teks) {
+  return String(teks ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;",
+    '"':"&quot;", "'":"&#039;"
+  })[c]);
+}
+
+async function muatData() {
+  try {
+    const res = await fetch(URL_SCRIPT);
+    const data = await res.json();
+    let html = "";
+
+    for (let i = 1; i < data.length; i++) {
+      html += `<div class="item">
+        <b>${aman(data[i][1])}</b>
+        <small>(${aman(data[i][0])})</small><br>
+        ${aman(data[i][2])}
+      </div>`;
+    }
+
+    document.getElementById("list").innerHTML =
+      html || "Belum ada data.";
+  } catch(e) {
+    document.getElementById("list").textContent =
+      "Gagal memuat data.";
+  }
+}
+
+async function kirimData() {
+  const nama = document.getElementById("nama").value.trim();
+  const pesan = document.getElementById("pesan").value.trim();
+  const btn = document.getElementById("btn");
+
+  if (!nama || !pesan) {
+    alert("Isi nama dan pesan dulu!");
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerText = "Mengirim...";
+
+  try {
+    await fetch(URL_SCRIPT, {
+      method: "POST",
+      mode: "no-cors",
+      body: JSON.stringify({nama, pesan})
+    });
+
+    document.getElementById("nama").value = "";
+    document.getElementById("pesan").value = "";
+    alert("Permintaan terkirim. Periksa Google Sheets.");
+    await muatData();
+
+  } catch(e) {
+    alert("Pengiriman gagal.");
+  } finally {
+    btn.disabled = false;
+    btn.innerText = "Kirim ke Sheet";
+  }
+}
+
+muatData();
+</script>
+
+</body>
+</html>
